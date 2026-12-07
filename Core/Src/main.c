@@ -67,7 +67,18 @@ void delay_us(uint16_t us)
 	 uint16_t baslangic = __HAL_TIM_GET_COUNTER(&htim6);
 	 while((uint16_t)(__HAL_TIM_GET_COUNTER(&htim6) - baslangic) <us) {}
 }
-
+uint8_t dht_kontrol(void)
+{
+	HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_RESET);
+	HAL_Delay(20);
+	HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
+	delay_us(50);
+		if (HAL_GPIO_ReadPin(DHT11_GPIO_Port, DHT11_Pin) == GPIO_PIN_RESET)
+		{
+			return 1;
+		}
+	return 0;
+}
 /* USER CODE END 0 */
 
 /**
@@ -80,6 +91,7 @@ int main(void)
   /* USER CODE BEGIN 1 */
 	uint32_t sayac = 0;
 	uint32_t deger = 0;
+	uint8_t dht = 0;
 
   /* USER CODE END 1 */
 
@@ -119,8 +131,9 @@ HAL_TIM_Base_Start(&htim6);
 	  HAL_ADC_PollForConversion(&hadc1 , 100);
 	  deger = HAL_ADC_GetValue (&hadc1);
 	  sayac++;
+	  dht = dht_kontrol();
 	  char tampon[64];
-	  int uzunluk = snprintf(tampon, sizeof(tampon), "adc=%lu sayac=%lu \r\n", deger, sayac);
+	  int uzunluk = snprintf(tampon, sizeof(tampon), "adc=%lu sayac=%lu dht=%u \r\n", deger, sayac, dht);
 	HAL_UART_Transmit(&huart2, (uint8_t*)tampon, uzunluk, 100);
 
 	HAL_Delay(1000);
