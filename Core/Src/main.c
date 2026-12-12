@@ -31,7 +31,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ESIK 45
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -67,6 +67,20 @@ void delay_us(uint16_t us)
 	 uint16_t baslangic = __HAL_TIM_GET_COUNTER(&htim6);
 	 while((uint16_t)(__HAL_TIM_GET_COUNTER(&htim6) - baslangic) <us) {}
 }
+
+uint16_t sure_olc (GPIO_PinState seviye, uint16_t zaman_asimi)
+{
+	uint16_t baslangic = __HAL_TIM_GET_COUNTER(&htim6);
+
+	while (HAL_GPIO_ReadPin(DHT11_GPIO_Port, DHT11_Pin) == seviye)
+		{
+			if ((uint16_t) (__HAL_TIM_GET_COUNTER(&htim6) - baslangic) > zaman_asimi)
+			{
+				return 0;
+			}
+		}
+	return __HAL_TIM_GET_COUNTER(&htim6) - baslangic ;
+}
 uint8_t dht_kontrol(void)
 {
 	HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_RESET);
@@ -79,6 +93,13 @@ uint8_t dht_kontrol(void)
 		}
 	return 0;
 }
+
+void dht_baslat(void)
+	{
+		HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_RESET);
+		HAL_Delay(20);
+		HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
+	}
 /* USER CODE END 0 */
 
 /**
@@ -131,9 +152,35 @@ HAL_TIM_Base_Start(&htim6);
 	  HAL_ADC_PollForConversion(&hadc1 , 100);
 	  deger = HAL_ADC_GetValue (&hadc1);
 	  sayac++;
-	  dht = dht_kontrol();
+	  //dht = dht_kontrol();
+	  dht_baslat();
+	  uint16_t r, a, b, c;
+	  r = sure_olc(GPIO_PIN_RESET , 100);
+	  a = sure_olc(GPIO_PIN_SET, 100);
+	  b = sure_olc(GPIO_PIN_RESET , 150);
+	  c = sure_olc(GPIO_PIN_SET , 150);
+	  uint16_t sureler[40];
+	  for (uint8_t i=0; i < 40; i++)
+	  {
+		  sure_olc(GPIO_PIN_RESET,100);
+		  sureler[i] = sure_olc(GPIO_PIN_SET, 150);
+	  }
+	  uint8_t veri[5] ={0};
+	  for (uint8_t i=0 ; i < 40 ; i++)
+	  {
+		  veri[i/8] <<=1;
+		  if (sureler[i] > ESIK)
+		  {
+			  veri[i/8] |= GPIO_PIN_SET;
+		  }
+	  }
+	  uint8_t toplam = veri[0] + veri[1] + veri[2] + veri[3];
+	  uint8_t saglama = toplam == veri[4];
+	  char k[64];
+	  int n = snprintf(k, sizeof(k), "nem=%u.%u sicaklik=%u.%u gecerli=%u \r\n", veri[0], veri[1], veri[2], veri[3], saglama );
+	  HAL_UART_Transmit(&huart2, (uint8_t*)k, n, 100);
 	  char tampon[64];
-	  int uzunluk = snprintf(tampon, sizeof(tampon), "adc=%lu sayac=%lu dht=%u \r\n", deger, sayac, dht);
+	  int uzunluk = snprintf(tampon, sizeof(tampon), "adc=%lu sayac=%lu dht=%u r=%u a=%u b=%u c=%u \r\n", deger, sayac, dht, r, a, b, c);
 	HAL_UART_Transmit(&huart2, (uint8_t*)tampon, uzunluk, 100);
 
 	HAL_Delay(1000);
