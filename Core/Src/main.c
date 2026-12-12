@@ -175,7 +175,7 @@ HAL_TIM_Base_Start(&htim6);
 		  }
 	  }
 	  uint8_t toplam = veri[0] + veri[1] + veri[2] + veri[3];
-	  uint8_t saglama = toplam == veri[4];
+	  uint8_t saglama = toplam == veri[4] && b != 0 && c != 0;
 	  char k[64];
 	  int n = snprintf(k, sizeof(k), "nem=%u.%u sicaklik=%u.%u gecerli=%u \r\n", veri[0], veri[1], veri[2], veri[3], saglama );
 	  HAL_UART_Transmit(&huart2, (uint8_t*)k, n, 100);
