@@ -175,6 +175,14 @@ HAL_TIM_Base_Start(&htim6);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  uint8_t buf[6];
+	  HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x32, I2C_MEMADD_SIZE_8BIT, buf,6,100);
+	  int16_t x = (int16_t)(buf[1]<<8 | buf[0]);
+	  int16_t y = (int16_t)(buf[3]<<8 | buf[2]);
+	  int16_t z = (int16_t)(buf[5]<<8 | buf[4]);
+	  char p[32];
+	  int g = snprintf(p,sizeof(p), "x=%d y=%d z=%d \r\n", x, y, z);
+	  HAL_UART_Transmit(&huart2,(uint8_t*)p,g,100);
 	  HAL_ADC_Start(&hadc1);
 	  HAL_ADC_PollForConversion(&hadc1 , 100);
 	  deger = HAL_ADC_GetValue (&hadc1);
