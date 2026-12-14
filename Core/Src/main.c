@@ -32,6 +32,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define ESIK 45
+#define ADXL_ADRES (0x53 << 1)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -143,16 +144,20 @@ int main(void)
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 HAL_TIM_Base_Start(&htim6);
-for (uint8_t adres = 1; adres <128; adres++)
-{
-	if(HAL_I2C_IsDeviceReady(&hi2c1, adres << 1, 1 , 10) == HAL_OK)
-	{
-		char t[32];
-		int n = snprintf(t,sizeof(t), "I2C Cihaz= 0x%02X\r\n", adres);
-		HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
-	}
-}
-
+	//for (uint8_t adres = 1; adres <128; adres++)
+	//{
+	//	if(HAL_I2C_IsDeviceReady(&hi2c1, adres << 1, 1 , 10) == HAL_OK)
+	//	{
+	//		char t[32];
+	//		int n = snprintf(t,sizeof(t), "I2C Cihaz= 0x%02X\r\n", adres);
+	//		HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
+	//	}
+	//}
+	uint8_t id=0;
+	HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
+	char t[48];
+	int n = snprintf(t,sizeof(t), "DEVID=0x%02X durum=%d \r\n", id, durum);
+HAL_UART_Transmit(&huart2,(uint8_t*)t, n, 100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
