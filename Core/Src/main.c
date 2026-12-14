@@ -157,7 +157,15 @@ HAL_TIM_Base_Start(&htim6);
 	HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
 	char t[48];
 	int n = snprintf(t,sizeof(t), "DEVID=0x%02X durum=%d \r\n", id, durum);
-HAL_UART_Transmit(&huart2,(uint8_t*)t, n, 100);
+	HAL_UART_Transmit(&huart2,(uint8_t*)t, n, 100);
+	uint8_t guc = (1U << 3);
+	HAL_I2C_Mem_Write(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &guc, 1, 100);
+
+	uint8_t geri = 0;
+	HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &geri, 1, 100);
+	char s [32];
+	int  d = snprintf(s,sizeof(s), "guc=%u geri=%u \r\n", guc,geri);
+	HAL_UART_Transmit(&huart2,(uint8_t*)s, d,100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
