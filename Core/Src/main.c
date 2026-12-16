@@ -144,6 +144,9 @@ int main(void)
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 HAL_TIM_Base_Start(&htim6);
+	char bosluk [64];
+	int bn=snprintf(bosluk,sizeof(bosluk),"ms,adc,mv,nem,sicaklik,gecerli,x,y,z\r\n");
+	HAL_UART_Transmit(&huart2, (uint8_t*)bosluk,bn,100);
 	//for (uint8_t adres = 1; adres <128; adres++)
 	//{
 	//	if(HAL_I2C_IsDeviceReady(&hi2c1, adres << 1, 1 , 10) == HAL_OK)
@@ -155,17 +158,11 @@ HAL_TIM_Base_Start(&htim6);
 	//}
 	uint8_t id=0;
 	HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
-	char t[48];
-	int n = snprintf(t,sizeof(t), "DEVID=0x%02X durum=%d \r\n", id, durum);
-	HAL_UART_Transmit(&huart2,(uint8_t*)t, n, 100);
 	uint8_t guc = (1U << 3);
 	HAL_I2C_Mem_Write(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &guc, 1, 100);
 
 	uint8_t geri = 0;
 	HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &geri, 1, 100);
-	char s [32];
-	int  d = snprintf(s,sizeof(s), "guc=%u geri=%u \r\n", guc,geri);
-	HAL_UART_Transmit(&huart2,(uint8_t*)s, d,100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -180,9 +177,6 @@ HAL_TIM_Base_Start(&htim6);
 	  int16_t x = (int16_t)(buf[1]<<8 | buf[0]);
 	  int16_t y = (int16_t)(buf[3]<<8 | buf[2]);
 	  int16_t z = (int16_t)(buf[5]<<8 | buf[4]);
-	  char p[32];
-	  int g = snprintf(p,sizeof(p), "x=%d y=%d z=%d \r\n", x, y, z);
-	  HAL_UART_Transmit(&huart2,(uint8_t*)p,g,100);
 	  HAL_ADC_Start(&hadc1);
 	  HAL_ADC_PollForConversion(&hadc1 , 100);
 	  deger = HAL_ADC_GetValue (&hadc1);
@@ -212,13 +206,9 @@ HAL_TIM_Base_Start(&htim6);
 	  }
 	  uint8_t toplam = veri[0] + veri[1] + veri[2] + veri[3];
 	  uint8_t saglama = toplam == veri[4] && b != 0 && c != 0;
-	  char k[64];
-	  int n = snprintf(k, sizeof(k), "nem=%u.%u sicaklik=%u.%u gecerli=%u \r\n", veri[0], veri[1], veri[2], veri[3], saglama );
-	  HAL_UART_Transmit(&huart2, (uint8_t*)k, n, 100);
-	  char tampon[64];
-	  int uzunluk = snprintf(tampon, sizeof(tampon), "adc=%lu %lu mV sayac=%lu dht=%u r=%u a=%u b=%u c=%u \r\n", deger, hesaplanan,sayac, dht, r, a, b, c);
-	HAL_UART_Transmit(&huart2, (uint8_t*)tampon, uzunluk, 100);
-
+	  char t[64];
+	  int n = snprintf(t,sizeof(t),"%lu,%lu,%lu,%u.%u,%u.%u,%u,%d,%d,%d\r\n", HAL_GetTick(),deger,hesaplanan,veri[0],veri[1],veri[2],veri[3],saglama,x,y,z);
+	  HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
 	HAL_Delay(1000);
 	GPIOA->ODR ^= (1U << 5);
   }
