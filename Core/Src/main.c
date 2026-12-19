@@ -45,6 +45,8 @@ ADC_HandleTypeDef hadc1;
 
 I2C_HandleTypeDef hi2c1;
 
+SPI_HandleTypeDef hspi1;
+
 TIM_HandleTypeDef htim6;
 
 UART_HandleTypeDef huart2;
@@ -60,6 +62,7 @@ static void MX_USART2_UART_Init(void);
 static void MX_ADC1_Init(void);
 static void MX_TIM6_Init(void);
 static void MX_I2C1_Init(void);
+static void MX_SPI1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -104,6 +107,33 @@ void dht_baslat(void)
 		HAL_Delay(20);
 		HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
 	}
+uint8_t adxl_spi_oku(uint8_t adres)
+{
+	uint8_t komut = 1U << 7 | adres;
+	uint8_t sonuc = 0;
+	HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_RESET);
+	HAL_SPI_Transmit(&hspi1, &komut,1,100);
+	HAL_SPI_Receive(&hspi1,&sonuc,1,100);
+	HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_SET);
+	return sonuc;
+}
+void adxl_spi_oku_6(uint8_t *buf)
+{
+    uint8_t komut = 1U<<7 |1U<<6 | 0x32;  // okuma biti | MB biti | DATAX0
+
+    HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_RESET); // CS LOW (seç)
+    HAL_SPI_Transmit(&hspi1, &komut, 1, 100);             // 1 bayt komut gönder
+    HAL_SPI_Receive(&hspi1, buf, 6, 100);                // 6 bayt veriyi buf'a al
+    HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_SET); // CS HIGH (bırak)
+}
+
+void adxl_spi_yaz(uint8_t adres,uint8_t deger)
+{
+	uint8_t paket[2] = { 0U << 7 | adres, deger };
+	HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin,GPIO_PIN_RESET);
+	HAL_SPI_Transmit(&hspi1,paket,2,100);
+	HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin,GPIO_PIN_SET);
+}
 /* USER CODE END 0 */
 
 /**
@@ -142,6 +172,7 @@ int main(void)
   MX_ADC1_Init();
   MX_TIM6_Init();
   MX_I2C1_Init();
+  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
 HAL_TIM_Base_Start(&htim6);
 	char bosluk [64];
@@ -156,13 +187,24 @@ HAL_TIM_Base_Start(&htim6);
 	//		HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
 	//	}
 	//}
-	uint8_t id=0;
-	HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
-	uint8_t guc = (1U << 3);
-	HAL_I2C_Mem_Write(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &guc, 1, 100);
-
-	uint8_t geri = 0;
-	HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &geri, 1, 100);
+	//uint8_t id=0;
+	//HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
+	//uint8_t guc = (1U << 3);
+	//HAL_I2C_Mem_Write(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &guc, 1, 100);
+	//uint8_t geri = 0;
+	//HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &geri, 1, 100);
+//	uint8_t komut = (1U << 7) | 0x00 ;
+	//uint8_t id_spi = 0;
+	//HAL_GPIO_WritePin(ADXL_CS_GPIO_Port,ADXL_CS_Pin, GPIO_PIN_RESET);
+	//HAL_SPI_Transmit(&hspi1,&komut,1,100);
+	//HAL_SPI_Receive(&hspi1,&id_spi,1,100);
+	//HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_SET);
+//	adxl_spi_yaz(0x2D, (1U << 3));                 // ölçümü başlat (POWER_CTL)
+//	uint8_t id_spi = adxl_spi_oku(0x00);           // DEVID
+//	uint8_t geri_spi = adxl_spi_oku(0x2D);         // POWER_CTL'yi geri oku
+//	char tampon[64];
+//	int yazdir = snprintf(tampon,sizeof(tampon),"DEVID ADRESİ= 0x%02X , POWER_CTL= 0x%02X \r\n", id_spi, geri_spi);
+//	HAL_UART_Transmit(&huart2,(uint8_t*)tampon,yazdir,100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -173,7 +215,7 @@ HAL_TIM_Base_Start(&htim6);
 
     /* USER CODE BEGIN 3 */
 	  uint8_t buf[6];
-	  HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x32, I2C_MEMADD_SIZE_8BIT, buf,6,100);
+	  adxl_spi_oku_6(buf);
 	  int16_t x = (int16_t)(buf[1]<<8 | buf[0]);
 	  int16_t y = (int16_t)(buf[3]<<8 | buf[2]);
 	  int16_t z = (int16_t)(buf[5]<<8 | buf[4]);
@@ -210,7 +252,7 @@ HAL_TIM_Base_Start(&htim6);
 	  int n = snprintf(t,sizeof(t),"%lu,%lu,%lu,%u.%u,%u.%u,%u,%d,%d,%d\r\n", HAL_GetTick(),deger,hesaplanan,veri[0],veri[1],veri[2],veri[3],saglama,x,y,z);
 	  HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
 	HAL_Delay(1000);
-	GPIOA->ODR ^= (1U << 5);
+	//GPIOA->ODR ^= (1U << 5);
   }
   /* USER CODE END 3 */
 }
@@ -349,6 +391,44 @@ static void MX_I2C1_Init(void)
 }
 
 /**
+  * @brief SPI1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_SPI1_Init(void)
+{
+
+  /* USER CODE BEGIN SPI1_Init 0 */
+
+  /* USER CODE END SPI1_Init 0 */
+
+  /* USER CODE BEGIN SPI1_Init 1 */
+
+  /* USER CODE END SPI1_Init 1 */
+  /* SPI1 parameter configuration*/
+  hspi1.Instance = SPI1;
+  hspi1.Init.Mode = SPI_MODE_MASTER;
+  hspi1.Init.Direction = SPI_DIRECTION_2LINES;
+  hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+  hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;
+  hspi1.Init.CLKPhase = SPI_PHASE_2EDGE;
+  hspi1.Init.NSS = SPI_NSS_SOFT;
+  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
+  hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
+  hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
+  hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+  hspi1.Init.CRCPolynomial = 10;
+  if (HAL_SPI_Init(&hspi1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN SPI1_Init 2 */
+
+  /* USER CODE END SPI1_Init 2 */
+
+}
+
+/**
   * @brief TIM6 Initialization Function
   * @param None
   * @retval None
@@ -438,10 +518,10 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
@@ -449,19 +529,19 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : LD2_Pin */
-  GPIO_InitStruct.Pin = LD2_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
-
   /*Configure GPIO pin : DHT11_Pin */
   GPIO_InitStruct.Pin = DHT11_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(DHT11_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : ADXL_CS_Pin */
+  GPIO_InitStruct.Pin = ADXL_CS_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(ADXL_CS_GPIO_Port, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
