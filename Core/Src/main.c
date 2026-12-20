@@ -88,18 +88,6 @@ uint16_t sure_olc (GPIO_PinState seviye, uint16_t zaman_asimi)
 		}
 	return __HAL_TIM_GET_COUNTER(&htim6) - baslangic ;
 }
-uint8_t dht_kontrol(void)
-{
-	HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_RESET);
-	HAL_Delay(20);
-	HAL_GPIO_WritePin(DHT11_GPIO_Port, DHT11_Pin, GPIO_PIN_SET);
-	delay_us(50);
-		if (HAL_GPIO_ReadPin(DHT11_GPIO_Port, DHT11_Pin) == GPIO_PIN_RESET)
-		{
-			return 1;
-		}
-	return 0;
-}
 
 void dht_baslat(void)
 	{
@@ -175,36 +163,10 @@ int main(void)
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
 HAL_TIM_Base_Start(&htim6);
+	adxl_spi_yaz(0x2D, (1U << 3));                 // ölçümü başlat (POWER_CTL)
 	char bosluk [64];
 	int bn=snprintf(bosluk,sizeof(bosluk),"ms,adc,mv,nem,sicaklik,gecerli,x,y,z\r\n");
 	HAL_UART_Transmit(&huart2, (uint8_t*)bosluk,bn,100);
-	//for (uint8_t adres = 1; adres <128; adres++)
-	//{
-	//	if(HAL_I2C_IsDeviceReady(&hi2c1, adres << 1, 1 , 10) == HAL_OK)
-	//	{
-	//		char t[32];
-	//		int n = snprintf(t,sizeof(t), "I2C Cihaz= 0x%02X\r\n", adres);
-	//		HAL_UART_Transmit(&huart2,(uint8_t*)t,n,100);
-	//	}
-	//}
-	//uint8_t id=0;
-	//HAL_StatusTypeDef durum=HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x00, I2C_MEMADD_SIZE_8BIT, &id, 1, 100);
-	//uint8_t guc = (1U << 3);
-	//HAL_I2C_Mem_Write(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &guc, 1, 100);
-	//uint8_t geri = 0;
-	//HAL_I2C_Mem_Read(&hi2c1, ADXL_ADRES, 0x2D, I2C_MEMADD_SIZE_8BIT, &geri, 1, 100);
-//	uint8_t komut = (1U << 7) | 0x00 ;
-	//uint8_t id_spi = 0;
-	//HAL_GPIO_WritePin(ADXL_CS_GPIO_Port,ADXL_CS_Pin, GPIO_PIN_RESET);
-	//HAL_SPI_Transmit(&hspi1,&komut,1,100);
-	//HAL_SPI_Receive(&hspi1,&id_spi,1,100);
-	//HAL_GPIO_WritePin(ADXL_CS_GPIO_Port, ADXL_CS_Pin, GPIO_PIN_SET);
-//	adxl_spi_yaz(0x2D, (1U << 3));                 // ölçümü başlat (POWER_CTL)
-//	uint8_t id_spi = adxl_spi_oku(0x00);           // DEVID
-//	uint8_t geri_spi = adxl_spi_oku(0x2D);         // POWER_CTL'yi geri oku
-//	char tampon[64];
-//	int yazdir = snprintf(tampon,sizeof(tampon),"DEVID ADRESİ= 0x%02X , POWER_CTL= 0x%02X \r\n", id_spi, geri_spi);
-//	HAL_UART_Transmit(&huart2,(uint8_t*)tampon,yazdir,100);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -224,7 +186,6 @@ HAL_TIM_Base_Start(&htim6);
 	  deger = HAL_ADC_GetValue (&hadc1);
 	  hesaplanan = deger * 3300 / 4095 ;
 	  sayac++;
-	  //dht = dht_kontrol();
 	  dht_baslat();
 	  uint16_t r, a, b, c;
 	  r = sure_olc(GPIO_PIN_RESET , 100);
